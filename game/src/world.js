@@ -1,237 +1,212 @@
-// World data for Senja Runway.
+// Senja Runway's map, as pure data.
 //
-// A seeded sunset archipelago strung along a northbound course:
-// islands (some volcanic), rice terraces, town lights, the eight
-// mission rings and the home runway. Everything here is plain data,
-// so the renderer and the flight model always read the same map.
+// One seeded chain of sunset islands laid out along a course that
+// runs north: volcanic cones here and there, stepped rice fields,
+// clusters of town lights, eight mission rings to thread, and the
+// home strip at the far end. Because this module only describes
+// the world, the renderer and the flight model can never disagree
+// about where anything is.
 
 /**
- * mulberry32: a tiny deterministic PRNG. The same seed always
- * rebuilds exactly the same islands.
+ * mulberry32 — a miniature deterministic generator. Feed it the
+ * same seed and it rebuilds the identical archipelago every time.
  */
 export function seededRandom(seed) {
-  let state = seed >>> 0;
-  return function nextRandom() {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let mixed = state;
-    mixed = Math.imul(mixed ^ (mixed >>> 15), mixed | 1);
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  let acc = seed >>> 0;
+  return function draw() {
+    acc = (acc + 0x6d2b79f5) >>> 0;
+    let scramble = acc;
+    scramble =
+      Math.imul(scramble ^ (scramble >>> 15), scramble | 1);
+    scramble ^=
+      scramble + Math.imul(scramble ^ (scramble >>> 7),
+        scramble | 61);
+    return ((scramble ^ (scramble >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-// Small constructors keep the course tables below easy to scan
-// while producing the exact object shapes the rest of the game reads.
-const ringAt = (x, y, alt, r) => ({ x, y, alt, r });
-const islandSeed = (x, y, r, tint, volcano, town) => ({
-  x,
-  y,
-  r,
-  tint,
-  volcano,
-  town,
-});
+// Tiny row builders so the course tables stay scannable while the
+// objects they produce keep the shapes the rest of the game reads.
+const gate = (x, y, alt, r) => ({ x: x, y: y, alt: alt, r: r });
+const isle = (x, y, r, tint, volcano, town) =>
+  ({ x, y, r, tint, volcano, town });
 
-/** The eight target rings, flown in order, north over the islands. */
+/** Eight gates to fly through in sequence, heading north. */
 export const RINGS = [
-  ringAt(0, 620, 330, 58),
-  ringAt(-260, 1180, 390, 56),
-  ringAt(240, 1740, 300, 54),
-  ringAt(420, 2320, 440, 54),
-  ringAt(-80, 2900, 360, 52),
-  ringAt(-460, 3480, 470, 52),
-  ringAt(-140, 4060, 340, 50),
-  ringAt(160, 4580, 280, 50),
+  gate(0, 620, 330, 58), gate(-260, 1180, 390, 56),
+  gate(240, 1740, 300, 54), gate(420, 2320, 440, 54),
+  gate(-80, 2900, 360, 52), gate(-460, 3480, 470, 52),
+  gate(-140, 4060, 340, 50), gate(160, 4580, 280, 50),
 ];
 
-/** Home runway on the last island: threshold, heading north, metres. */
+/** The home strip on the final island, threshold first, metres. */
 export const RUNWAY = {
-  x: 0,
-  y: 5450,
-  length: 760,
-  width: 64,
-  heading: 0,
+  x: 0, y: 5450, length: 760, width: 64, heading: 0,
 };
 
-// Island blueprints: centre, radius, green tint, volcano height
-// (0 for none) and how many town lights to scatter.
-const ISLAND_SEEDS = [
-  islandSeed(-520, 240, 430, 0, 0, 26),
-  islandSeed(620, 520, 380, 1, 0, 0),
-  islandSeed(-180, 980, 520, 2, 240, 40),
-  islandSeed(780, 1420, 460, 0, 0, 30),
-  islandSeed(-820, 1880, 500, 1, 310, 0),
-  islandSeed(300, 2260, 560, 2, 0, 52),
-  islandSeed(-560, 2820, 480, 0, 0, 34),
-  islandSeed(860, 3220, 430, 1, 270, 0),
-  islandSeed(-240, 3660, 580, 2, 0, 46),
-  islandSeed(640, 4160, 470, 0, 0, 28),
-  islandSeed(-760, 4520, 440, 1, 220, 0),
-  islandSeed(0, 5560, 640, 2, 0, 64),
-  islandSeed(-1150, 5400, 520, 0, 340, 0),
-  islandSeed(1180, 5750, 560, 1, 0, 36),
-  islandSeed(150, -650, 520, 1, 0, 30),
-  islandSeed(-1300, 900, 600, 2, 380, 0),
-  islandSeed(1400, 2500, 620, 0, 0, 0),
-  islandSeed(-1400, 3900, 580, 1, 0, 24),
+// Island blueprints: centre, radius, shade of green, volcano
+// height (zero means none) and a count of town lights to scatter.
+const BLUEPRINTS = [
+  isle(-520, 240, 430, 0, 0, 26),
+  isle(620, 520, 380, 1, 0, 0),
+  isle(-180, 980, 520, 2, 240, 40),
+  isle(780, 1420, 460, 0, 0, 30),
+  isle(-820, 1880, 500, 1, 310, 0),
+  isle(300, 2260, 560, 2, 0, 52),
+  isle(-560, 2820, 480, 0, 0, 34),
+  isle(860, 3220, 430, 1, 270, 0),
+  isle(-240, 3660, 580, 2, 0, 46),
+  isle(640, 4160, 470, 0, 0, 28),
+  isle(-760, 4520, 440, 1, 220, 0),
+  isle(0, 5560, 640, 2, 0, 64),
+  isle(-1150, 5400, 520, 0, 340, 0),
+  isle(1180, 5750, 560, 1, 0, 36),
+  isle(150, -650, 520, 1, 0, 30),
+  isle(-1300, 900, 600, 2, 380, 0),
+  isle(1400, 2500, 620, 0, 0, 0),
+  isle(-1400, 3900, 580, 1, 0, 24),
 ];
 
 /**
- * Expands a seed into the full world: wobbled island coastlines,
- * rice-terrace patches, tree clusters, town lights, clouds, birds
- * and ocean sparkle points. Pure data — nothing here draws.
- * The random draws happen in a fixed order, so a seed is stable.
+ * Inflate the blueprints into a complete world: wobbled coast
+ * polygons, terrace patches, tree clusters, shore lights, cloud
+ * banks, bird flocks and glints on the water. Data only — drawing
+ * happens elsewhere. Draws occur in one fixed sequence, which is
+ * what makes a given seed reproducible.
  */
 export function buildWorld(seed = 7) {
   const rand = seededRandom(seed * 2654435761);
 
-  const islands = ISLAND_SEEDS.map((blueprint, idx) => {
-    // Coastline: a 26-point polygon with a randomised radius,
-    // stretched wider than it is tall.
+  const islands = BLUEPRINTS.map((spec, idx) => {
+    // Coastline: 26 vertices, radius jittered per vertex, and the
+    // whole outline stretched wider (x) than it is deep (y).
     const coast = [];
-    const coastSteps = 26;
-    for (let step = 0; step < coastSteps; step++) {
-      const angle = (step / coastSteps) * Math.PI * 2;
-      const radius = blueprint.r * (0.78 + rand() * 0.34);
+    const vertices = 26;
+    for (let k = 0; k < vertices; k++) {
+      const theta = (k / vertices) * Math.PI * 2;
+      const reach = spec.r * (0.78 + rand() * 0.34);
       coast.push({
-        x: blueprint.x + Math.cos(angle) * radius * 1.18,
-        y: blueprint.y + Math.sin(angle) * radius * 0.82,
+        x: spec.x + Math.cos(theta) * reach * 1.18,
+        y: spec.y + Math.sin(theta) * reach * 0.82,
       });
     }
 
-    // Rice-terrace patches scattered over the island interior.
+    // Stepped-field patches sprinkled across the interior.
     const patches = [];
-    for (let n = 0; n < 16; n++) {
-      const angle = rand() * Math.PI * 2;
-      const dist = rand() * blueprint.r * 0.62;
+    for (let k = 0; k < 16; k++) {
+      const theta = rand() * Math.PI * 2;
+      const away = rand() * spec.r * 0.62;
       const w = 60 + rand() * 130;
       const h = 34 + rand() * 70;
       const rot = rand() * Math.PI;
       const tone = rand();
       patches.push({
-        x: blueprint.x + Math.cos(angle) * dist * 1.1,
-        y: blueprint.y + Math.sin(angle) * dist * 0.75,
-        w,
-        h,
-        rot,
-        tone,
+        x: spec.x + Math.cos(theta) * away * 1.1,
+        y: spec.y + Math.sin(theta) * away * 0.75,
+        w: w, h: h, rot: rot, tone: tone,
       });
     }
 
-    // Tree clusters, kept away from the very centre.
+    // Tree clusters, never right at the island's centre.
     const trees = [];
-    for (let n = 0; n < 46; n++) {
-      const angle = rand() * Math.PI * 2;
-      const dist = (0.25 + rand() * 0.68) * blueprint.r;
-      const size = 0.7 + rand();
+    for (let k = 0; k < 46; k++) {
+      const theta = rand() * Math.PI * 2;
+      const away = (0.25 + rand() * 0.68) * spec.r;
+      const scale = 0.7 + rand();
       trees.push({
-        x: blueprint.x + Math.cos(angle) * dist * 1.12,
-        y: blueprint.y + Math.sin(angle) * dist * 0.8,
-        s: size,
+        x: spec.x + Math.cos(theta) * away * 1.12,
+        y: spec.y + Math.sin(theta) * away * 0.8,
+        s: scale,
       });
     }
 
-    // Warm town lights toward the shore.
+    // Warm settlement lights, biased toward the shoreline.
     const lights = [];
-    for (let n = 0; n < blueprint.town; n++) {
-      const angle = rand() * Math.PI * 2;
-      const dist = (0.45 + rand() * 0.45) * blueprint.r;
+    for (let k = 0; k < spec.town; k++) {
+      const theta = rand() * Math.PI * 2;
+      const away = (0.45 + rand() * 0.45) * spec.r;
       const warm = rand();
       lights.push({
-        x: blueprint.x + Math.cos(angle) * dist * 1.12,
-        y: blueprint.y + Math.sin(angle) * dist * 0.8,
-        warm,
+        x: spec.x + Math.cos(theta) * away * 1.12,
+        y: spec.y + Math.sin(theta) * away * 0.8,
+        warm: warm,
       });
     }
 
-    return { ...blueprint, idx, coast, patches, trees, lights };
+    return Object.assign({}, spec,
+      { idx, coast, patches, trees, lights });
   });
 
   const clouds = [];
-  for (let n = 0; n < 90; n++) {
-    const cloudX = (rand() - 0.5) * 5200;
-    const cloudY = rand() * 6800 - 600;
-    const cloudAlt = 560 + rand() * 340;
-    const cloudScale = 46 + rand() * 104;
-    const puffCount = 4 + (rand() * 4 | 0);
-    const cloudSeed = rand() * 10;
+  for (let k = 0; k < 90; k++) {
+    const cx = (rand() - 0.5) * 5200;
+    const cy = rand() * 6800 - 600;
+    const cAlt = 560 + rand() * 340;
+    const cScale = 46 + rand() * 104;
+    const cPuffs = 4 + (rand() * 4 | 0);
+    const cSeed = rand() * 10;
     clouds.push({
-      x: cloudX,
-      y: cloudY,
-      alt: cloudAlt,
-      scale: cloudScale,
-      puffs: puffCount,
-      seed: cloudSeed,
+      x: cx, y: cy, alt: cAlt,
+      scale: cScale, puffs: cPuffs, seed: cSeed,
     });
   }
 
+  // Glints scattered over the sea surface.
   const sparkles = [];
-  for (let n = 0; n < 420; n++) {
-    const sparkX = (rand() - 0.5) * 5600;
-    const sparkY = rand() * 7000 - 700;
-    const sparkLen = 14 + rand() * 42;
-    const sparkPhase = rand() * 6.28;
-    sparkles.push({
-      x: sparkX,
-      y: sparkY,
-      len: sparkLen,
-      phase: sparkPhase,
-    });
+  for (let k = 0; k < 420; k++) {
+    const glint = {
+      x: (rand() - 0.5) * 5600,
+      y: rand() * 7000 - 700,
+      len: 14 + rand() * 42,
+      phase: rand() * 6.28,
+    };
+    sparkles.push(glint);
   }
 
   const birds = [];
-  for (let n = 0; n < 26; n++) {
-    const birdX = (rand() - 0.5) * 2400;
-    const birdY = 500 + rand() * 4800;
-    const birdAlt = 300 + rand() * 260;
-    const birdPhase = rand() * 6.28;
-    const birdDrift = 4 + rand() * 7;
+  for (let k = 0; k < 26; k++) {
+    const bx = (rand() - 0.5) * 2400;
+    const by = 500 + rand() * 4800;
+    const bAlt = 300 + rand() * 260;
+    const bPhase = rand() * 6.28;
+    const bDrift = 4 + rand() * 7;
     birds.push({
-      x: birdX,
-      y: birdY,
-      alt: birdAlt,
-      phase: birdPhase,
-      drift: birdDrift,
+      x: bx, y: by, alt: bAlt, phase: bPhase, drift: bDrift,
     });
   }
 
-  return {
-    islands,
-    clouds,
-    sparkles,
-    birds,
-    rings: RINGS,
-    runway: RUNWAY,
-  };
+  return { islands, clouds, sparkles, birds,
+    rings: RINGS, runway: RUNWAY };
 }
 
-/** Ground height under a point: island plateau plus volcano cones. */
+/** Terrain elevation at a point: plateau, topped by any cone. */
 export function terrainHeight(world, x, y) {
-  let highest = 0;
-  for (const island of world.islands) {
-    // Undo the coastline stretch before measuring distance.
-    const offsetX = (x - island.x) / 1.18;
-    const offsetY = (y - island.y) / 0.82;
-    const dist = Math.hypot(offsetX, offsetY);
-    if (dist < island.r) {
-      const plateau = 22 * (1 - (dist / island.r) ** 2) + 6;
-      highest = Math.max(highest, plateau);
+  let peak = 0;
+  for (const isleNow of world.islands) {
+    // Measure in un-stretched space, undoing the coast scaling.
+    const dx = (x - isleNow.x) / 1.18;
+    const dy = (y - isleNow.y) / 0.82;
+    const away = Math.hypot(dx, dy);
+    if (away < isleNow.r) {
+      const plateau = 22 * (1 - (away / isleNow.r) ** 2) + 6;
+      if (plateau > peak) peak = plateau;
     }
-    if (island.volcano > 0) {
-      const coneBase = island.r * 0.52;
-      if (dist < coneBase) {
-        const cone = island.volcano * (1 - dist / coneBase) + 10;
-        highest = Math.max(highest, cone);
+    if (isleNow.volcano > 0) {
+      const skirt = isleNow.r * 0.52;
+      if (away < skirt) {
+        const cone = isleNow.volcano * (1 - away / skirt) + 10;
+        if (cone > peak) peak = cone;
       }
     }
   }
-  return highest;
+  return peak;
 }
 
-/** True when a point sits on the runway strip (small shoulder incl.). */
+/** Whether a point lies on the strip, shoulder included. */
 export function onRunway(x, y) {
-  const withinWidth = Math.abs(x - RUNWAY.x) <= RUNWAY.width / 2 + 6;
-  const pastThreshold = y >= RUNWAY.y - 30;
-  const beforeFarEnd = y <= RUNWAY.y + RUNWAY.length;
-  return withinWidth && pastThreshold && beforeFarEnd;
+  const sidewaysOk =
+    Math.abs(x - RUNWAY.x) <= RUNWAY.width / 2 + 6;
+  const beyondThreshold = y >= RUNWAY.y - 30;
+  const shortOfFarEnd = y <= RUNWAY.y + RUNWAY.length;
+  return sidewaysOk && beyondThreshold && shortOfFarEnd;
 }
